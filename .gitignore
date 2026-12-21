@@ -1,0 +1,23 @@
+# --- Secrets: NEVER commit these ---
+.env
+*.env
+!.env.example
+
+# --- Python virtual environment and caches ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Editor / OS junk ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Eval cache (saved LLM replies, re-created by running the eval) ---
+eval/cache/
+
+# NOTE: data/raw (PDFs) and data/index are NOT ignored yet.
+# We decide in Phase 9 (Docker) whether to commit the built index.

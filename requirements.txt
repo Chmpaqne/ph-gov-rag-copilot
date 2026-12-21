@@ -1,0 +1,6 @@
+# Libraries this project needs. We add more as each phase needs them,
+# so you always know why each one is here.
+# Install with:  pip install -r requirements.txt
+
+google-genai==3.12.0     # Google's official Python SDK for the Gemini API
+python-dotenv==1.2.4     # Reads settings from the .env file into Python

@@ -1,0 +1,46 @@
+"""
+config.py - one place for all project settings.
+
+Every other file does `from src.config import settings` instead of
+reading the .env file or hard-coding paths itself. If a setting needs
+to change, we change it here (or in .env) and nowhere else.
+"""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Project root = the folder that contains src/.
+# __file__ is this file's path; .parent is src/, .parent.parent is the root.
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
+# Read the .env file (if it exists) and put its values into environment variables.
+load_dotenv(ROOT_DIR / ".env")
+
+
+class Settings:
+    """Simple container for settings. Read once when the program starts."""
+
+    # --- Secrets / API ---
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+
+    # --- Folders ---
+    raw_dir: Path = ROOT_DIR / "data" / "raw"        # downloaded PDFs
+    index_dir: Path = ROOT_DIR / "data" / "index"    # chunks, Qdrant, BM25
+    sources_csv: Path = ROOT_DIR / "data" / "sources.csv"
+
+
+settings = Settings()
+
+
+def require_gemini_key() -> str:
+    """Return the API key, or stop with a clear message if it is missing."""
+    key = settings.gemini_api_key
+    if not key or key == "paste-your-key-here":
+        raise SystemExit(
+            "GEMINI_API_KEY is missing. Copy .env.example to .env "
+            "and paste your key from aistudio.google.com."
+        )
+    return key
