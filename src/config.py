@@ -31,6 +31,18 @@ class Settings:
     index_dir: Path = ROOT_DIR / "data" / "index"    # chunks, Qdrant, BM25
     sources_csv: Path = ROOT_DIR / "data" / "sources.csv"
 
+    # --- Index files (all created by src/build_index.py) ---
+    chunks_path: Path = index_dir / "chunks.jsonl"     # output of src/ingest.py
+    qdrant_dir: Path = index_dir / "qdrant"            # Qdrant "local mode" folder
+    bm25_path: Path = index_dir / "bm25.pkl"           # saved keyword index
+    index_info_path: Path = index_dir / "index_info.json"
+    collection: str = "ph_gov_chunks"                  # Qdrant "table" name
+
+    # --- Embedding model (Phase 3) ---
+    # bge-m3: multilingual (handles Taglish), fits a 16 GB laptop.
+    # Fallback if too slow: intfloat/multilingual-e5-small
+    embed_model: str = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
+
 
 settings = Settings()
 

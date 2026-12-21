@@ -5,3 +5,9 @@
 google-genai==3.12.0     # Google's official Python SDK for the Gemini API
 python-dotenv==1.2.4     # Reads settings from the .env file into Python
 pymupdf==1.28.2          # Reads PDFs page by page (Phase 2). Not 2.x: it needs onnxruntime, which has no Python 3.15 build yet
+
+# --- Phase 3: search indexes ---
+torch==2.16.0                  # Deep-learning engine that runs the embedding model (CPU build on Windows)
+sentence-transformers==6.3.0   # Easy way to load embedding models like bge-m3
+qdrant-client==1.20.1          # Vector database (we use "local mode": just a folder)
+rank-bm25==0.2.2               # Keyword search (BM25)
