@@ -19,5 +19,7 @@ Thumbs.db
 # --- Eval cache (saved LLM replies, re-created by running the eval) ---
 eval/cache/
 
-# NOTE: data/raw (PDFs) and data/index are NOT ignored yet.
-# We decide in Phase 9 (Docker) whether to commit the built index.
+# --- Generated files: re-created by running the scripts ---
+# (We revisit this in Phase 9, when Docker needs the built index.)
+data/index/*
+!data/index/.gitkeep
