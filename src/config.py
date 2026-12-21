@@ -44,9 +44,10 @@ class Settings:
     embed_model: str = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
 
     # --- Retrieval (Phase 4) ---
-    # Re-ranker: reads question + chunk together. Fallback if too slow on CPU:
-    # cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
-    rerank_model: str = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
+    # Re-ranker: reads question + chunk together. Multilingual, ~0.5 GB, fast on CPU.
+    # (BAAI/bge-reranker-v2-m3 is stronger but 2.3 GB and ~5x slower: too heavy
+    #  for a laptop with little disk space and for a free 2-CPU deployment.)
+    rerank_model: str = os.getenv("RERANK_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
     top_k: int = 5            # chunks returned to the user / LLM
     candidates: int = 20      # how many each search method fetches before merging
     rrf_k: int = 60           # standard constant in the Reciprocal Rank Fusion formula
