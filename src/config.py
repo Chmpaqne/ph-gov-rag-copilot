@@ -43,6 +43,14 @@ class Settings:
     # Fallback if too slow: intfloat/multilingual-e5-small
     embed_model: str = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
 
+    # --- Retrieval (Phase 4) ---
+    # Re-ranker: reads question + chunk together. Fallback if too slow on CPU:
+    # cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+    rerank_model: str = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
+    top_k: int = 5            # chunks returned to the user / LLM
+    candidates: int = 20      # how many each search method fetches before merging
+    rrf_k: int = 60           # standard constant in the Reciprocal Rank Fusion formula
+
 
 settings = Settings()
 

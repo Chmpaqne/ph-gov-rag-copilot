@@ -11,3 +11,6 @@ torch==2.16.0                  # Deep-learning engine that runs the embedding mo
 sentence-transformers==6.3.0   # Easy way to load embedding models like bge-m3
 qdrant-client==1.20.1          # Vector database (we use "local mode": just a folder)
 rank-bm25==0.2.2               # Keyword search (BM25)
+
+# --- Phase 4: tests ---
+pytest==9.2.0                  # Runs the automated tests in tests/
