@@ -24,7 +24,7 @@ class Settings:
 
     # --- Secrets / API ---
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     # --- Folders ---
     raw_dir: Path = ROOT_DIR / "data" / "raw"        # downloaded PDFs
