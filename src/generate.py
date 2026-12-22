@@ -96,6 +96,11 @@ def source_info(chunk: dict, answer: str) -> dict:
     }
 
 
+def is_refusal(text: str) -> bool:
+    """Did Gemini give the refusal sentence? (case and final period ignored)"""
+    return REFUSAL_TEXT.lower().rstrip(".") in text.lower()
+
+
 # ---------------------------------------------------------------------------
 # Gemini call with retries and a fallback model
 # ---------------------------------------------------------------------------
@@ -115,13 +120,19 @@ def get_client() -> genai.Client:
     return _client
 
 
-def call_gemini(prompt: str, max_attempts: int = 3) -> tuple[str, str]:
+def call_gemini(prompt: str, max_attempts: int = 3, system: str = SYSTEM_PROMPT,
+                temperature: float = 0.2, json_output: bool = False) -> tuple[str, str]:
     """
     Ask Gemini, retrying with exponential backoff (wait 2 s, then 4 s, ...).
     If the main model keeps failing, try the fallback model the same way.
     Returns (answer_text, model_used). Raises RuntimeError if everything fails.
+    The eval's "judge" (Phase 7) passes its own system prompt and json_output=True.
     """
-    config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.2)
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        temperature=temperature,
+        response_mime_type="application/json" if json_output else None,
+    )
     last_error = None
     for model in (settings.gemini_model, settings.gemini_fallback_model):
         for attempt in range(max_attempts):
@@ -166,7 +177,7 @@ def answer_question(retriever, question: str, mode: str = "hybrid_rerank") -> di
             text, model = call_gemini(build_prompt(question, chunks))
             result.update(answer=text, model=model)
             # Layer 2: Gemini itself said the sources don't contain the answer
-            if REFUSAL_TEXT.lower().rstrip(".") in text.lower():
+            if is_refusal(text):
                 result.update(refused=True, refusal_reason="llm")
         except RuntimeError as e:
             result.update(
