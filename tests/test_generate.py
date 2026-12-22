@@ -41,3 +41,8 @@ def test_source_info_detects_citation_and_page_link():
     assert info["cited"] is True
     assert info["url"].endswith("#page=26")
     assert source_info(CHUNK, REFUSAL_TEXT)["cited"] is False
+
+
+def test_merged_citation_still_counts_as_cited():
+    answer = "105 days [RA 11210, SEC. 5, pp. 11-12, RA 11210, RULE IV, Section 1, p. 26]."
+    assert source_info(CHUNK, answer)["cited"] is True

@@ -31,6 +31,7 @@ Rules you must follow:
 1. Use ONLY the information in the SOURCES below. Never use outside knowledge.
 2. After every claim, add the citation tag of the source it came from, copied
    exactly as shown after "Cite as:", for example [RA 11210, SEC. 3, p. 10].
+   If a claim uses two sources, write two separate tags: [tag A] [tag B].
 3. If the sources do not contain the answer, reply with exactly:
    {REFUSAL_TEXT}
    Do not guess, and do not answer partially from memory.
@@ -89,7 +90,9 @@ def source_info(chunk: dict, answer: str) -> dict:
         "url": f"{chunk['url']}#page={chunk['page_start']}",   # opens the PDF at that page
         "preview": chunk["text"][:300],
         "score": chunk["score"],
-        "cited": cite_tag(chunk) in answer,    # did the answer actually use it?
+        # Did the answer use it? Check the tag's inside text, so a merged
+        # citation like "[A, B]" still counts for both A and B.
+        "cited": cite_tag(chunk)[1:-1] in answer,
     }
 
 
