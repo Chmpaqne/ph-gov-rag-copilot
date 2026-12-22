@@ -70,7 +70,12 @@ def build_prompt(question: str, chunks: list[dict]) -> str:
             f"Cite as: {cite_tag(c)}\n"
             f"{c['text']}"
         )
-    return "SOURCES:\n\n" + "\n\n---\n\n".join(blocks) + f"\n\nQUESTION: {question}"
+    return (
+        "SOURCES:\n\n" + "\n\n---\n\n".join(blocks)
+        + f"\n\nQUESTION: {question}"
+        + "\n\n(Answer in the SAME language as the QUESTION above, not the language of the sources: "
+        "English question -> English answer; Filipino or Taglish question -> Filipino or Taglish answer.)"
+    )
 
 
 def source_info(chunk: dict, answer: str) -> dict:

@@ -31,7 +31,8 @@ def test_prompt_contains_sources_cite_tags_and_question():
     assert "SOURCE 1:" in prompt
     assert "Cite as: [RA 11210, RULE IV, Section 1, p. 26]" in prompt
     assert "105 days" in prompt
-    assert prompt.endswith("QUESTION: Ilang araw ang maternity leave?")
+    assert "QUESTION: Ilang araw ang maternity leave?" in prompt
+    assert "SAME language as the QUESTION" in prompt
 
 
 def test_source_info_detects_citation_and_page_link():
