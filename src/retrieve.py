@@ -77,7 +77,12 @@ class Retriever:
         return self._reranker
 
     def rerank(self, query: str, candidates: list[int]) -> list[tuple[int, float]]:
-        """Score each (question, chunk) pair together. Output: 0 (irrelevant) to 1 (relevant)."""
+        """
+        Score each (question, chunk) pair together. Higher = more relevant.
+        This model returns raw scores ("logits"), not 0-1: roughly 5+ is a strong
+        match and values near or below 0 mean unrelated. Phase 5 uses the top
+        score to decide whether to refuse.
+        """
         pairs = [(query, text_for_embedding(self.chunks[i])) for i in candidates]
         scores = self.reranker.predict(pairs, batch_size=8)
         ranked = sorted(zip(candidates, scores), key=lambda pair: pair[1], reverse=True)
