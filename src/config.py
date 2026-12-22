@@ -25,6 +25,8 @@ class Settings:
     # --- Secrets / API ---
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    # Used when the main model keeps failing (e.g. 503 "high demand")
+    gemini_fallback_model: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite")
 
     # --- Folders ---
     raw_dir: Path = ROOT_DIR / "data" / "raw"        # downloaded PDFs
@@ -51,6 +53,11 @@ class Settings:
     top_k: int = 5            # chunks returned to the user / LLM
     candidates: int = 20      # how many each search method fetches before merging
     rrf_k: int = 60           # standard constant in the Reciprocal Rank Fusion formula
+
+    # --- Answer generation (Phase 5) ---
+    # Refuse WITHOUT calling Gemini if the best re-ranker score is below this.
+    # Starting guess; tuned on the test set in Phase 7.
+    rerank_min_score: float = float(os.getenv("RERANK_MIN_SCORE", "0.0"))
 
 
 settings = Settings()
