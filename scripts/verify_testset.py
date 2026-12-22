@@ -49,7 +49,8 @@ def show(item: dict) -> None:
     print("\n" + "=" * 80)
     print(f"{item['id']}  [{item['lang']}]  {item['question']}")
     if not item["answerable"]:
-        print("\n   SHOULD BE REFUSED. Check: is this topic really NOT covered by our 11 documents?")
+        print("\n   SHOULD BE REFUSED. Press y if this topic is NOT covered by our 11 documents")
+        print("   (y = 'yes, correct to refuse'). Press n only if one of our documents DOES answer it.")
         return
     print(f"\n   Expected answer: {item['expected_answer']}")
     for s in item["sources"]:
