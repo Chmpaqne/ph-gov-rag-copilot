@@ -151,7 +151,7 @@ def call_gemini(prompt: str, max_attempts: int = 3, system: str = SYSTEM_PROMPT,
 # ---------------------------------------------------------------------------
 # The one function the app calls
 # ---------------------------------------------------------------------------
-def answer_question(retriever, question: str, mode: str = "hybrid_rerank") -> dict:
+def answer_question(retriever, question: str, mode: str = settings.app_mode) -> dict:
     t0 = time.perf_counter()
     chunks = retriever.search(question, mode=mode)
     retrieval_ms = (time.perf_counter() - t0) * 1000

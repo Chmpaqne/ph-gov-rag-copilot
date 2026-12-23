@@ -50,13 +50,18 @@ class Settings:
     # (BAAI/bge-reranker-v2-m3 is stronger but 2.3 GB and ~5x slower: too heavy
     #  for a laptop with little disk space and for a free 2-CPU deployment.)
     rerank_model: str = os.getenv("RERANK_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
+    # Mode the app uses. Phase 7 eval: "hybrid" beat "hybrid_rerank" on our test set
+    # (answers 100% vs 97.4% correct, retrieval ~0.13 s vs ~1.9 s), so it is the default.
+    # See eval/results/report_testset_hybrid.md and report_testset_hybrid_rerank.md.
+    app_mode: str = os.getenv("APP_MODE", "hybrid")
     top_k: int = 5            # chunks returned to the user / LLM
     candidates: int = 20      # how many each search method fetches before merging
     rrf_k: int = 60           # standard constant in the Reciprocal Rank Fusion formula
 
     # --- Answer generation (Phase 5) ---
-    # Refuse WITHOUT calling Gemini if the best re-ranker score is below this.
-    # Starting guess; tuned on the test set in Phase 7.
+    # Only used in hybrid_rerank mode: refuse WITHOUT calling Gemini if the best
+    # re-ranker score is below this. Phase 7: 0.0 refused no answerable question
+    # (lowest answerable score 0.62); 1.0+ started blocking good questions.
     rerank_min_score: float = float(os.getenv("RERANK_MIN_SCORE", "0.0"))
 
 

@@ -2,13 +2,14 @@
 try_answers.py - Phase 5 check: answer 10 questions, 3 of which should be refused.
 
 Run from the project root:
-    python -m scripts.try_answers                 # default mode: hybrid_rerank
+    python -m scripts.try_answers                 # default: settings.app_mode (hybrid)
     python -m scripts.try_answers hybrid          # or: vector / hybrid
 """
 
 import sys
 import time
 
+from src.config import settings
 from src.generate import answer_question
 from src.retrieve import Retriever
 
@@ -28,7 +29,7 @@ QUESTIONS = [
 
 
 def main():
-    mode = sys.argv[1] if len(sys.argv) > 1 else "hybrid_rerank"
+    mode = sys.argv[1] if len(sys.argv) > 1 else settings.app_mode
     print(f"Mode: {mode}. Loading models...")
     retriever = Retriever()
 

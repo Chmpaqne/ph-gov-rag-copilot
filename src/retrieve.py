@@ -10,7 +10,7 @@ Three switchable modes:
 Usage:
     from src.retrieve import Retriever
     retriever = Retriever()                     # load once (slow)
-    results = retriever.search("question", mode="hybrid_rerank")   # fast
+    results = retriever.search("question")              # uses settings.app_mode
 """
 
 import pickle
@@ -89,7 +89,7 @@ class Retriever:
         return [(i, float(s)) for i, s in ranked]
 
     # ----- the one function the rest of the app calls
-    def search(self, query: str, mode: str = "hybrid_rerank", k: int = settings.top_k) -> list[dict]:
+    def search(self, query: str, mode: str = settings.app_mode, k: int = settings.top_k) -> list[dict]:
         """Return the top k chunks for the query, each with a "score" and "rank"."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
@@ -113,7 +113,7 @@ class Retriever:
         """Release the Qdrant folder lock (local mode allows one client at a time)."""
         self.qdrant.close()
 
-    def timed_search(self, query: str, mode: str = "hybrid_rerank") -> tuple[list[dict], float]:
+    def timed_search(self, query: str, mode: str = settings.app_mode) -> tuple[list[dict], float]:
         """Same as search(), plus how many milliseconds it took."""
         start = time.perf_counter()
         results = self.search(query, mode)

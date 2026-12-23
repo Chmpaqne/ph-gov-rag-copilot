@@ -9,7 +9,7 @@ Run from the project root:
 What it measures:
   Stage 1 - Retrieval, for all 3 modes (vector / hybrid / hybrid_rerank):
       hit@5, MRR, retrieval latency p50/p95. No API calls.
-  Stage 2 - Answers, for the app's mode (hybrid_rerank):
+  Stage 2 - Answers, for one mode (default: the app's mode, settings.app_mode):
       Gemini answers every question WITH THE SCORE GATE OFF, so we see what the
       LLM does on its own. Then we replay the gate at many thresholds to tune
       RERANK_MIN_SCORE without paying for new calls.
@@ -40,7 +40,7 @@ EVAL_DIR = ROOT_DIR / "eval"
 CACHE_DIR = EVAL_DIR / "cache"
 RESULTS_DIR = EVAL_DIR / "results"
 SETS = {"testset": EVAL_DIR / "testset.jsonl", "smoke": EVAL_DIR / "smoke_set.jsonl"}
-APP_MODE = "hybrid_rerank"       # the mode answers are generated with; change with --mode
+APP_MODE = settings.app_mode     # the mode answers are generated with; change with --mode
 SLEEP_BETWEEN_CALLS = 4.0          # seconds; keeps us under the free-tier rate limit
 GATE_THRESHOLDS = [-4, -3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3]
 
@@ -110,7 +110,7 @@ def pct(x: float) -> str:
 def eval_retrieval(retriever: Retriever, questions: list[dict]) -> tuple[dict, dict]:
     """
     Returns (per-mode summary, app_runs) where app_runs[question id] =
-    (hybrid_rerank chunks, retrieval ms): reused by stage 2, so no second search.
+    (APP_MODE chunks, retrieval ms): reused by stage 2, so no second search.
     """
     summary, app_runs = {}, {}
     for mode in MODES:
@@ -272,7 +272,7 @@ def main():
     parser = argparse.ArgumentParser(description="Evaluate retrieval and answers on the test set.")
     parser.add_argument("--set", choices=SETS, default="testset")
     parser.add_argument("--retrieval-only", action="store_true", help="skip Gemini (stages 2 and 3)")
-    parser.add_argument("--mode", choices=MODES, default="hybrid_rerank",
+    parser.add_argument("--mode", choices=MODES, default=settings.app_mode,
                         help="retrieval mode used for the answers (stage 2)")
     args = parser.parse_args()
 
@@ -282,7 +282,7 @@ def main():
     APP_MODE = args.mode
     has_gate = APP_MODE == "hybrid_rerank"
     threshold = settings.rerank_min_score if has_gate else float("-inf")
-    name = args.set if has_gate else f"{args.set}_{APP_MODE}"     # keep each mode's results
+    name = f"{args.set}_{APP_MODE}"     # e.g. testset_hybrid: each mode keeps its own results
 
     questions = load_set(args.set)
     unverified = [q["id"] for q in questions if not q.get("verified")]
