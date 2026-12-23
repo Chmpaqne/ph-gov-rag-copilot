@@ -66,11 +66,12 @@ def test_web_page_is_served_with_disclaimer(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "Ask the documents." in response.text
+    assert "Understand government information with" in response.text
+    assert "not an official government website" in response.text
     assert "For information only, not legal advice. Check the official source." in response.text
 
 
-@pytest.mark.parametrize("path", ["/static/app.js", "/static/archive.js", "/static/styles.css",
+@pytest.mark.parametrize("path", ["/static/app.js", "/static/styles.css",
                                   "/static/logo.svg", "/static/fonts/geist-latin-wght-normal.woff2"])
 def test_page_assets_are_served(client, path):
     assert client.get(path).status_code == 200

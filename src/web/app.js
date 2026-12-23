@@ -3,7 +3,7 @@
 
    Talks to the EXISTING backend only:
      POST /ask        {question}  ->  {answer, refused, refusal_reason, sources[], latency_ms, mode, model, disclaimer}
-     GET  /documents              ->  the 11 documents in data/sources.csv (for the Sources panel)
+     GET  /documents              ->  the 11 documents in data/sources.csv (for Explore topics)
 
    Everything shown comes from those responses: no invented citations or metadata.
    Each question is answered on its own (the backend has no conversation memory),
@@ -14,7 +14,7 @@
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var body = document.body;
-  var hero = $("#hero"), thread = $("#thread"), wrap = $("#composer-wrap");
+  var hero = $("#hero"), thread = $("#thread"), stage = $("#stage");
   var form = $("#composer"), input = $("#question"), send = $("#send"), counter = $("#counter");
   var newBtn = $("#new-question");
   var MAX = 500;
@@ -58,7 +58,7 @@
   form.addEventListener("submit", function (e) { e.preventDefault(); if (!send.disabled) submit(input.value); });
 
   document.querySelectorAll(".pill").forEach(function (pill) {
-    pill.addEventListener("click", function () { submit(pill.textContent); });
+    pill.addEventListener("click", function () { submit(pill.dataset.q || pill.textContent); });
   });
 
   // ----- landing -> conversation transition (FLIP: First, Last, Invert, Play)
@@ -70,16 +70,16 @@
         body.classList.remove("is-home"); body.classList.add("is-chat");
         hero.classList.remove("is-leaving");
         newBtn.hidden = false;
-        input.placeholder = "Ask another question…";
+        input.placeholder = "Ask another question";
         if (!reduceMotion) {
           var last = form.getBoundingClientRect();
           var dy = first.top - last.top;
-          wrap.style.transition = "none";
-          wrap.style.transform = "translate(-50%, " + dy + "px)";
-          wrap.getBoundingClientRect();                // apply before animating
-          wrap.style.transition = "transform 560ms cubic-bezier(0.22, 0.61, 0.36, 1)";
-          wrap.style.transform = "";
-          setTimeout(function () { wrap.style.transition = ""; }, 600);
+          form.style.transition = "none";
+          form.style.transform = "translateY(" + dy + "px)";
+          form.getBoundingClientRect();                // apply before animating
+          form.style.transition = "transform 480ms cubic-bezier(0.22, 0.61, 0.36, 1)";
+          form.style.transform = "";
+          setTimeout(function () { form.style.transition = ""; }, 520);
         }
         resolve();
       };
@@ -91,26 +91,22 @@
 
   function goHome() {
     thread.innerHTML = "";
-    body.classList.remove("is-chat", "is-scrolled"); body.classList.add("is-home");
+    body.classList.remove("is-chat"); body.classList.add("is-home");
     newBtn.hidden = true;
     input.placeholder = HOME_PLACEHOLDER;
     input.value = ""; refreshComposer();
-    window.scrollTo(0, 0);
+    stage.scrollTop = 0;
     if (!coarse) input.focus();
   }
   newBtn.addEventListener("click", goHome);
   $("#brand").addEventListener("click", function () { if (body.classList.contains("is-chat")) goHome(); });
-
-  window.addEventListener("scroll", function () {
-    body.classList.toggle("is-scrolled", window.scrollY > 8);
-  }, { passive: true });
+  $("#nav-home").addEventListener("click", function () { hidePanel(); if (body.classList.contains("is-chat")) goHome(); });
 
   // ----- asking ------------------------------------------------------------
   function setBusy(value) {
     busy = value;
     send.classList.toggle("is-busy", value);
     send.setAttribute("aria-label", value ? "Answering…" : "Ask");
-    if (window.Archive) window.Archive.setBusy(value);
     refreshComposer();
   }
 
@@ -124,8 +120,7 @@
     enterChat().then(function () {
       var id = ++turnCount;
       var turn = el(
-        '<article class="turn" id="turn-' + id + '">' +
-          '<p class="label">Question</p>' +
+        '<article class="turn is-new" id="turn-' + id + '">' +
           '<h2 class="question">' + esc(question) + '</h2>' +
           '<div class="response">' + thinkingHTML() + '</div>' +
         '</article>'
@@ -137,9 +132,8 @@
   }
 
   function thinkingHTML() {
-    return '<div class="thinking" role="status">' +
-      '<p class="label"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>Searching the documents and drafting a cited answer</p>' +
-      '<div class="shimmer"></div><div class="shimmer"></div><div class="shimmer"></div></div>';
+    return '<div class="thinking" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      'Reading the documents and writing an answer with sources</div>';
   }
 
   function ask(question, turn, id) {
@@ -197,9 +191,9 @@
     if (data.refused) {
       frag.appendChild(el(
         '<div class="notice"><p>' + esc(data.answer) + '</p>' +
-        '<p>The collection covers 13th month pay, maternity and paternity leave, SSS, PhilHealth, Pag-IBIG and income tax. Try rephrasing, or check the agency’s official website.</p></div>'
+        '<p>Klaro covers 13th month pay, maternity and paternity leave, SSS, PhilHealth, Pag-IBIG and income tax. Try rephrasing, or check the agency’s official website.</p></div>'
       ));
-      if (sources.length) frag.appendChild(sourcesBlock([], sources, id, "Passages checked"));
+      if (sources.length) frag.appendChild(sourcesBlock([], sources, id, "Passages that were checked"));
       frag.appendChild(metaLine(data));
       return frag;
     }
@@ -209,12 +203,10 @@
     var numbered = order.map(function (s, i) { return { src: s, n: i + 1 }; });
     var others = sources.filter(function (s) { return order.indexOf(s) === -1; });
 
-    var answer = el('<div><p class="label"><img src="/static/logo.svg" alt="">Answer' +
-      (numbered.length ? ' · ' + numbered.length + ' source' + (numbered.length > 1 ? 's' : '') + ' cited' : '') +
-      '</p><div class="answer-body">' + renderMarkdown(data.answer, numbered, id) + '</div></div>');
+    var answer = el('<div class="answer-body">' + renderMarkdown(data.answer, numbered, id) + '</div>');
     frag.appendChild(answer);
     frag.appendChild(metaLine(data));
-    if (sources.length) frag.appendChild(sourcesBlock(numbered, others, id, "Also retrieved"));
+    if (sources.length) frag.appendChild(sourcesBlock(numbered, others, id, "Other passages found"));
     wireCitations(answer, turn);
     return frag;
   }
@@ -234,11 +226,8 @@
 
   function metaLine(data) {
     var ms = data.latency_ms && data.latency_ms.total;
-    var parts = [];
-    if (typeof ms === "number") parts.push("Answered in " + (ms / 1000).toFixed(1) + " s");
-    if (data.mode) parts.push(data.mode);
-    if (data.model) parts.push(data.model);
-    return el('<p class="meta">' + esc(parts.join(" · ")) + '</p>');
+    var text = typeof ms === "number" ? "Answered in " + (ms / 1000).toFixed(1) + " seconds" : "";
+    return el('<p class="meta">' + esc(text) + '</p>');
   }
 
   // Minimal, safe Markdown: paragraphs, bullet/numbered lists, **bold**, *italic*, `code`.
@@ -294,20 +283,19 @@
 
   function sourceCard(s, id, n) {
     var url = safeUrl(s.url);
-    var cite = inner(s.cite), law = s.law_number || "";
-    // "RA 11210, SEC. 5, pp. 11-12" -> law "RA 11210" + location "SEC. 5, pp. 11-12"
-    var loc = law && cite.indexOf(law) === 0 ? cite.slice(law.length).replace(/^,\s*/, "") : cite;
+    // The row shows the document title, then the citation the backend returned,
+    // e.g. "RA 11210, SEC. 5, pp. 11-12". Nothing here is invented.
+    var loc = inner(s.cite) || ("Page " + s.page);
     var pid = "p-" + id + "-" + (n || ("m" + Math.random().toString(36).slice(2, 7)));
     var card = el(
       '<article class="src"' + (n ? ' id="src-' + id + '-' + n + '"' : '') + '>' +
         '<button type="button" class="src-head" aria-expanded="false" aria-controls="' + pid + '">' +
           '<span class="src-num"' + (n ? ' aria-label="Source ' + n + '">' + n : '>' + ICON_DOC) + '</span>' +
-          '<span class="src-main"><span class="src-law">' + esc(law || s.title) + '</span>' +
+          '<span class="src-main"><span class="src-title">' + esc(s.title) + '</span>' +
             '<span class="src-loc">' + esc(loc) + '</span></span>' +
           '<span class="src-btn" aria-hidden="true">' + ICON_PLUS + '</span>' +
         '</button>' +
         '<div class="passage" id="' + pid + '" role="region"><div><div class="src-body">' +
-          '<p class="src-title">' + esc(s.title) + '</p>' +
           (s.preview ? '<blockquote>' + esc(s.preview) + '…</blockquote>' : '') +
           '<p class="src-foot">' +
             (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open PDF at page ' + esc(s.page) + ICON_EXT + '</a>' : '') +
@@ -329,14 +317,13 @@
   function sourcesBlock(numbered, others, id, othersLabel) {
     var block = el('<section class="sources" aria-label="Sources"></section>');
     if (numbered.length) {
-      block.appendChild(el('<p class="label">Sources</p>'));
+      block.appendChild(el('<h3>Sources</h3>'));
       var list = el('<div class="src-list"></div>');
       numbered.forEach(function (o) { list.appendChild(sourceCard(o.src, id, o.n)); });
       block.appendChild(list);
     }
     if (others.length) {
-      var more = el('<details class="more"><summary>' + ICON_RIGHT + esc(othersLabel) + ' · ' + others.length +
-        ' passage' + (others.length > 1 ? 's' : '') + '</summary><div class="src-list"></div></details>');
+      var more = el('<details class="more"><summary>' + ICON_RIGHT + esc(othersLabel) + ' (' + others.length + ')</summary><div class="src-list"></div></details>');
       var l2 = $(".src-list", more);
       others.forEach(function (s) { l2.appendChild(sourceCard(s, id, 0)); });
       block.appendChild(more);
@@ -373,7 +360,7 @@
     }, 0);
   }
 
-  // ----- side panels (Sources, About) --------------------------------------
+  // ----- side panels (Explore topics, About) -------------------------------
   var scrim = $("#scrim"), openPanel = null, lastFocus = null;
   function showPanel(panel) {
     if (openPanel) hidePanel();
@@ -382,7 +369,7 @@
     panel.hidden = false; scrim.hidden = false;
     requestAnimationFrame(function () { panel.classList.add("is-open"); scrim.classList.add("is-open"); });
     var close = $("[data-close]", panel); if (close) close.focus();
-    if (panel.id === "sources-panel") loadDocuments();
+    if (panel.id === "topics-panel") loadDocuments();
   }
   function hidePanel() {
     if (!openPanel) return;
@@ -398,28 +385,51 @@
   scrim.addEventListener("click", hidePanel);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && openPanel) hidePanel(); });
 
+  // ----- Explore topics: what Klaro can answer, and the documents behind it ----
+  // Example questions come from the verified test set (eval/testset.jsonl).
+  var TOPICS = [
+    { name: "13th month pay", docs: ["dole_labor_advisory_21_2026", "guidelines_13th_month_pay_1987"],
+      qs: ["How is the minimum 13th month pay computed?", "May 13th month pay ba ang empleyadong nag-resign?"] },
+    { name: "Maternity and paternity leave", docs: ["ra11210_maternity_leave_with_irr", "ra8187_paternity_leave"],
+      qs: ["How many additional days of maternity leave does a solo parent get?", "Ilang araw ang paternity leave at para kanino ito?"] },
+    { name: "SSS", docs: ["ra11199_irr", "sss_contribution_schedule_2025"],
+      qs: ["What is the SSS contribution rate in 2025 and how is it split?", "What are the eligibility requirements for the SSS sickness benefit?"] },
+    { name: "PhilHealth", docs: ["ra11223_universal_health_care", "ra11223_irr", "philhealth_premium_advisory_2025"],
+      qs: ["What is the PhilHealth premium rate for 2025, and what are the income floor and ceiling?", "Who is covered by the National Health Insurance Program under the Universal Health Care Act?"] },
+    { name: "Pag-IBIG", docs: ["pagibig_circular_460"],
+      qs: ["What is the maximum fund salary for Pag-IBIG contributions starting February 2024?", "What is the Pag-IBIG contribution rate for an employee earning over P1,500 a month?"] },
+    { name: "Income tax", docs: ["ra10963_train_law"],
+      qs: ["Under the TRAIN Law, how much of the 13th month pay and other benefits is exempt from income tax?"] }
+  ];
+
+  function renderTopics(docs) {
+    var byId = {};
+    (docs || []).forEach(function (d) { byId[d.doc_id] = d; });
+    var list = $("#topic-list");
+    list.innerHTML = TOPICS.map(function (t) {
+      return '<section class="topic"><h3>' + esc(t.name) + '</h3>' +
+        '<div class="topic-qs">' + t.qs.map(function (q) { return '<button type="button" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join("") + '</div>' +
+        '<ul class="topic-docs">' + t.docs.map(function (id) {
+          var d = byId[id]; if (!d) return "";
+          var url = safeUrl(d.url);
+          return '<li>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(d.title) + '</a>' : esc(d.title)) + '</li>';
+        }).join("") + '</ul></section>';
+    }).join("");
+    list.querySelectorAll("[data-q]").forEach(function (b) {
+      b.addEventListener("click", function () { hidePanel(); submit(b.dataset.q); });
+    });
+  }
+
   var docsPromise = null;
   function loadDocuments() {
     if (!docsPromise) {
       docsPromise = fetch("/documents").then(function (r) { if (!r.ok) throw r; return r.json(); });
-      docsPromise.then(renderDocuments, function () {
-        $("#doc-list").innerHTML = '<li class="doc-loading">Couldn’t load the document list.</li>';
-        docsPromise = null;
-      });
+      docsPromise.then(renderTopics, function () { renderTopics([]); docsPromise = null; });
     }
     return docsPromise;
   }
-  function renderDocuments(docs) {
-    $("#doc-count").textContent = docs.length;
-    $("#doc-list").innerHTML = docs.map(function (d, i) {
-      var url = safeUrl(d.url);
-      return '<li><span class="doc-idx">' + String(i + 1).padStart(2, "0") + '</span>' +
-        '<span class="doc-title">' + esc(d.title) + '</span>' +
-        '<span class="doc-meta"><span>' + esc(d.law_number) + '</span>' + (d.date ? '<span>' + esc(d.date) + '</span>' : '') +
-        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Official source ↗</a>' : '') + '</span></li>';
-    }).join("");
-  }
-  loadDocuments().catch(function () {});          // also fills the "11 official documents" count
+  renderTopics([]);                      // questions show at once; document titles fill in when loaded
+  loadDocuments().catch(function () {});
 
   refreshComposer();
   if (!coarse) input.focus();
