@@ -1,7 +1,7 @@
 {
   "mode": "hybrid",
   "reviewed": 12,
-  "agreed": 12,
+  "agreed": 11,
   "reviews": [
     {
       "id": "q02",
@@ -17,7 +17,8 @@
     },
     {
       "id": "q08",
-      "agree": true
+      "agree": false,
+      "note": "Second check: the source chunk's OCR text reads 'not rater than r5 *rrr.v zozi', so the date 'January 15, 2027' is not readable in the text Gemini was given; the model reconstructed it. It matches the printed PDF, so correct=yes stands, but faithful should be False (unsupported by the source text)."
     },
     {
       "id": "q09",
@@ -51,5 +52,6 @@
       "id": "q36",
       "agree": true
     }
-  ]
+  ],
+  "second_check": "All 12 answers' extra details re-checked against the document text by a second reviewer; q08 changed to disagree."
 }
