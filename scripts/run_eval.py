@@ -40,7 +40,7 @@ EVAL_DIR = ROOT_DIR / "eval"
 CACHE_DIR = EVAL_DIR / "cache"
 RESULTS_DIR = EVAL_DIR / "results"
 SETS = {"testset": EVAL_DIR / "testset.jsonl", "smoke": EVAL_DIR / "smoke_set.jsonl"}
-APP_MODE = "hybrid_rerank"
+APP_MODE = "hybrid_rerank"       # the mode answers are generated with; change with --mode
 SLEEP_BETWEEN_CALLS = 4.0          # seconds; keeps us under the free-tier rate limit
 GATE_THRESHOLDS = [-4, -3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3]
 
@@ -200,7 +200,7 @@ def answer_metrics(rows: list[dict], threshold: float) -> dict:
     # End-to-end latency: retrieval + generation (0 when the gate refuses: no call)
     total_ms = [r["retrieval_ms"] + (0 if r["top_score"] < threshold else r["gen_ms"]) for r in ok]
     return {
-        "threshold": threshold,
+        "threshold": threshold if threshold > float("-inf") else None,   # None = gate off
         "n_ok": len(ok), "n_errors": len(rows) - len(ok),
         "correct_yes": mean([(not refused(r)) and r["correct"] == "yes" for r in answerable]),
         "correct_yes_or_partial": mean([(not refused(r)) and r["correct"] in ("yes", "partial") for r in answerable]),
@@ -233,7 +233,7 @@ def write_report(name: str, info: dict, retrieval: dict, rows: list[dict] | None
                      f"{pct(s['hit_at_5_tl'])} | {s['latency_p50_ms']} ms | {s['latency_p95_ms']} ms |")
     if system:
         s = system
-        lines += ["", f"## Answers ({APP_MODE}, score gate at {s['threshold']})", "",
+        lines += ["", f"## Answers ({APP_MODE}, score gate {'off' if s['threshold'] is None else 'at ' + str(s['threshold'])})", "",
                   "| Metric | Value |", "|---|---|",
                   f"| Correct (judge: yes) | {pct(s['correct_yes'])} |",
                   f"| Correct or partially correct | {pct(s['correct_yes_or_partial'])} |",
@@ -272,7 +272,17 @@ def main():
     parser = argparse.ArgumentParser(description="Evaluate retrieval and answers on the test set.")
     parser.add_argument("--set", choices=SETS, default="testset")
     parser.add_argument("--retrieval-only", action="store_true", help="skip Gemini (stages 2 and 3)")
+    parser.add_argument("--mode", choices=MODES, default="hybrid_rerank",
+                        help="retrieval mode used for the answers (stage 2)")
     args = parser.parse_args()
+
+    # Only hybrid_rerank has re-ranker scores, so the score gate exists only there.
+    # Other modes rely on Gemini's own refusal alone (gate off = threshold -infinity).
+    global APP_MODE
+    APP_MODE = args.mode
+    has_gate = APP_MODE == "hybrid_rerank"
+    threshold = settings.rerank_min_score if has_gate else float("-inf")
+    name = args.set if has_gate else f"{args.set}_{APP_MODE}"     # keep each mode's results
 
     questions = load_set(args.set)
     unverified = [q["id"] for q in questions if not q.get("verified")]
@@ -298,16 +308,16 @@ def main():
     if not args.retrieval_only:
         print(f"\nStage 2+3: answers + judge ({APP_MODE}); about 4 s per new Gemini call")
         rows = eval_answers(questions, app_runs)
-        system = answer_metrics(rows, settings.rerank_min_score)
-        table = gate_table([r for r in rows if r["error"] is None], GATE_THRESHOLDS)
-        print(f"\nAt RERANK_MIN_SCORE={settings.rerank_min_score}: correct {pct(system['correct_yes'])}, "
+        system = answer_metrics(rows, threshold)
+        table = gate_table([r for r in rows if r["error"] is None], GATE_THRESHOLDS) if has_gate else None
+        print(f"\nScore gate {'off' if not has_gate else threshold}: correct {pct(system['correct_yes'])}, "
               f"faithful {pct(system['faithful'])}, refusal accuracy {pct(system['refusal_accuracy'])}, "
               f"false refusals {pct(system['false_refusal_rate'])}, errors {system['n_errors']}")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = {"info": info, "retrieval": retrieval, "system": system, "gate_table": table, "rows": rows}
-    (RESULTS_DIR / f"eval_{args.set}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    write_report(args.set, info, retrieval, rows, system, table)
+    (RESULTS_DIR / f"eval_{name}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_report(name, info, retrieval, rows, system, table)
 
 
 if __name__ == "__main__":
