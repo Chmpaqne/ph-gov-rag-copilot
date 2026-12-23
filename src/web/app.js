@@ -33,7 +33,6 @@
   function el(html) { var t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
   var ICON_DOC = '<svg class="src-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.75h5.5L12.5 4.8v9.45H4z"/><path d="M9.5 1.75V4.8h3"/></svg>';
   var ICON_EXT = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5 3 9"/></svg>';
-  var ICON_CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg>';
   var ICON_RIGHT = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 3 7.5 6l-3 3"/></svg>';
 
   // ----- composer ----------------------------------------------------------
@@ -289,32 +288,41 @@
     return out.join("");
   }
 
-  function sourceCard(s, id, n, minor) {
+  // One source = one accordion row: number, law + location, and a "+" that
+  // opens the document title, the retrieved passage and the PDF link.
+  var ICON_PLUS = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
+
+  function sourceCard(s, id, n) {
     var url = safeUrl(s.url);
-    var loc = inner(s.cite);
+    var cite = inner(s.cite), law = s.law_number || "";
+    // "RA 11210, SEC. 5, pp. 11-12" -> law "RA 11210" + location "SEC. 5, pp. 11-12"
+    var loc = law && cite.indexOf(law) === 0 ? cite.slice(law.length).replace(/^,\s*/, "") : cite;
     var pid = "p-" + id + "-" + (n || ("m" + Math.random().toString(36).slice(2, 7)));
     var card = el(
-      '<article class="src' + (minor ? ' is-minor' : '') + '"' + (n ? ' id="src-' + id + '-' + n + '"' : '') + '>' +
-        '<div class="src-top">' +
-          (n ? '<span class="src-num" aria-label="Source ' + n + '">' + n + '</span>' : '') + ICON_DOC +
-          '<span class="src-law">' + esc(s.law_number || "Document") + '</span>' +
-        '</div>' +
-        '<p class="src-title">' + esc(s.title) + '</p>' +
-        '<p class="src-loc">' + esc(loc) + '</p>' +
-        '<div class="src-actions">' +
-          (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open PDF · p. ' + esc(s.page) + ICON_EXT + '</a>' : '') +
-          (s.preview ? '<button type="button" class="toggle" aria-expanded="false" aria-controls="' + pid + '">Passage' + ICON_CHEV + '</button>' : '') +
-        '</div>' +
-        (s.preview ? '<div class="passage" id="' + pid + '"><div><blockquote>' + esc(s.preview) + '…' +
-          '<cite class="excerpt-note">Excerpt of the retrieved passage</cite></blockquote></div></div>' : '') +
+      '<article class="src"' + (n ? ' id="src-' + id + '-' + n + '"' : '') + '>' +
+        '<button type="button" class="src-head" aria-expanded="false" aria-controls="' + pid + '">' +
+          '<span class="src-num"' + (n ? ' aria-label="Source ' + n + '">' + n : '>' + ICON_DOC) + '</span>' +
+          '<span class="src-main"><span class="src-law">' + esc(law || s.title) + '</span>' +
+            '<span class="src-loc">' + esc(loc) + '</span></span>' +
+          '<span class="src-btn" aria-hidden="true">' + ICON_PLUS + '</span>' +
+        '</button>' +
+        '<div class="passage" id="' + pid + '" role="region"><div><div class="src-body">' +
+          '<p class="src-title">' + esc(s.title) + '</p>' +
+          (s.preview ? '<blockquote>' + esc(s.preview) + '…</blockquote>' : '') +
+          '<p class="src-foot">' +
+            (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open PDF at page ' + esc(s.page) + ICON_EXT + '</a>' : '') +
+            (s.preview ? '<cite class="excerpt-note">Excerpt of the retrieved passage</cite>' : '') +
+          '</p>' +
+        '</div></div></div>' +
       '</article>'
     );
-    var toggle = $(".toggle", card);
-    if (toggle) toggle.addEventListener("click", function () {
-      var open = toggle.getAttribute("aria-expanded") !== "true";
-      toggle.setAttribute("aria-expanded", String(open));
-      $(".passage", card).classList.toggle("is-open", open);
-    });
+    var head = $(".src-head", card), panel = $(".passage", card);
+    card.setOpen = function (open) {
+      head.setAttribute("aria-expanded", String(open));
+      card.classList.toggle("is-open", open);
+      panel.classList.toggle("is-open", open);
+    };
+    head.addEventListener("click", function () { card.setOpen(head.getAttribute("aria-expanded") !== "true"); });
     return card;
   }
 
@@ -322,15 +330,15 @@
     var block = el('<section class="sources" aria-label="Sources"></section>');
     if (numbered.length) {
       block.appendChild(el('<p class="label">Sources</p>'));
-      var grid = el('<div class="src-grid"></div>');
-      numbered.forEach(function (o) { grid.appendChild(sourceCard(o.src, id, o.n, false)); });
-      block.appendChild(grid);
+      var list = el('<div class="src-list"></div>');
+      numbered.forEach(function (o) { list.appendChild(sourceCard(o.src, id, o.n)); });
+      block.appendChild(list);
     }
     if (others.length) {
       var more = el('<details class="more"><summary>' + ICON_RIGHT + esc(othersLabel) + ' · ' + others.length +
-        ' passage' + (others.length > 1 ? 's' : '') + '</summary><div class="src-grid"></div></details>');
-      var g2 = $(".src-grid", more);
-      others.forEach(function (s) { g2.appendChild(sourceCard(s, id, 0, true)); });
+        ' passage' + (others.length > 1 ? 's' : '') + '</summary><div class="src-list"></div></details>');
+      var l2 = $(".src-list", more);
+      others.forEach(function (s) { l2.appendChild(sourceCard(s, id, 0)); });
       block.appendChild(more);
     }
     return block;
@@ -351,8 +359,8 @@
       chip.addEventListener("click", function (e) {
         e.preventDefault();
         var card = target(); if (!card) return;
+        if (card.setOpen) card.setOpen(true);          // clicking [1] opens source 1
         card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-        card.classList.add("is-hot"); setTimeout(function () { card.classList.remove("is-hot"); }, 1400);
       });
     });
     setTimeout(function () {
