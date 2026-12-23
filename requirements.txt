@@ -14,3 +14,8 @@ rank-bm25==0.2.2               # Keyword search (BM25)
 
 # --- Phase 4: tests ---
 pytest==9.2.0                  # Runs the automated tests in tests/
+
+# --- Phase 8: web app ---
+fastapi==0.168.4               # Web API framework: /ask, /health and automatic /docs
+uvicorn==0.58.0                # The web server that runs the FastAPI app
+gradio==6.34.0                 # Builds the web page (question box, answer, sources) from Python
