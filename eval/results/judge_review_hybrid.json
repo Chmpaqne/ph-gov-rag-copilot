@@ -1,0 +1,55 @@
+{
+  "mode": "hybrid",
+  "reviewed": 12,
+  "agreed": 12,
+  "reviews": [
+    {
+      "id": "q02",
+      "agree": true
+    },
+    {
+      "id": "q03",
+      "agree": true
+    },
+    {
+      "id": "q07",
+      "agree": true
+    },
+    {
+      "id": "q08",
+      "agree": true
+    },
+    {
+      "id": "q09",
+      "agree": true
+    },
+    {
+      "id": "q15",
+      "agree": true
+    },
+    {
+      "id": "q16",
+      "agree": true
+    },
+    {
+      "id": "q18",
+      "agree": true
+    },
+    {
+      "id": "q22",
+      "agree": true
+    },
+    {
+      "id": "q24",
+      "agree": true
+    },
+    {
+      "id": "q29",
+      "agree": true
+    },
+    {
+      "id": "q36",
+      "agree": true
+    }
+  ]
+}
