@@ -62,10 +62,31 @@ def test_blank_question_rejected_after_trimming(client):
     assert "type a question" in response.json()["detail"]
 
 
-def test_web_page_is_served(client):
+def test_web_page_is_served_with_disclaimer(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
+    assert "Ask the documents." in response.text
+    assert "For information only, not legal advice. Check the official source." in response.text
+
+
+@pytest.mark.parametrize("path", ["/static/app.js", "/static/archive.js", "/static/styles.css",
+                                  "/static/logo.svg", "/static/fonts/geist-latin-wght-normal.woff2"])
+def test_page_assets_are_served(client, path):
+    assert client.get(path).status_code == 200
+
+
+def test_classic_gradio_page_still_works(client):
+    response = client.get("/classic/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+
+
+def test_documents_lists_the_collection(client):
+    docs = client.get("/documents").json()
+    assert len(docs) == 11
+    assert {"doc_id", "title", "law_number", "date", "url"} <= set(docs[0])
+    assert all(d["url"].startswith("http") for d in docs)
 
 
 def test_ui_shows_cited_sources_first_with_page_links(monkeypatch):

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Docs Copilot · Ask Philippine government documents</title>
+  <meta name="description" content="Ask questions about Philippine labor, SSS, PhilHealth, Pag-IBIG and tax documents. Answers come only from official documents, with citations.">
+  <meta name="theme-color" content="#FAFAF8">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="is-home">
+  <!-- Living digital archive: drawn by archive.js. Purely decorative. -->
+  <canvas id="archive" aria-hidden="true"></canvas>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brand" type="button" aria-label="Docs Copilot, go to start">
+      <img src="/static/logo.svg" alt="" width="26" height="26">
+      <span class="brand-name">Docs Copilot</span>
+      <span class="brand-tag">PH</span>
+    </button>
+    <nav class="nav" aria-label="Main">
+      <button type="button" class="nav-link" id="new-question" aria-label="New question" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span class="nl-text">New question</span>
+      </button>
+      <button type="button" class="nav-link" data-open="sources-panel">Sources</button>
+      <button type="button" class="nav-link" data-open="about-panel">About</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ===== Landing (hero) ===== -->
+    <section class="hero" id="hero">
+      <p class="eyebrow"><span class="dot"></span><span><span id="doc-count">11</span> official documents</span><span class="eyebrow-extra">· English, Filipino &amp; Taglish</span></p>
+      <h1 class="headline">Ask the documents.</h1>
+    </section>
+
+    <!-- ===== Conversation (shown after the first question) ===== -->
+    <section class="thread" id="thread" aria-live="polite" aria-label="Conversation"></section>
+
+    <!-- ===== Composer: centered on the landing page, docked at the bottom in the conversation ===== -->
+    <div class="composer-wrap" id="composer-wrap">
+      <form class="composer" id="composer" autocomplete="off">
+        <label for="question" class="visually-hidden">Your question</label>
+        <textarea id="question" name="question" rows="1" maxlength="500"
+                  placeholder="Ask about 13th month pay, leave, SSS, PhilHealth, Pag-IBIG or tax…"></textarea>
+        <div class="composer-row">
+          <span class="hint"><kbd>esc</kbd> clear · <kbd>↵</kbd> ask · <kbd>shift ↵</kbd> new line</span>
+          <span class="counter" id="counter" aria-hidden="true"></span>
+          <button class="send" id="send" type="submit" aria-label="Ask" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15V5M5.5 9.5 10 5l4.5 4.5"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="suggestions" id="suggestions" role="group" aria-label="Suggested questions">
+        <button type="button" class="pill">How is the 13th month pay computed?</button>
+        <button type="button" class="pill">How many days of maternity leave does a solo parent get?</button>
+        <button type="button" class="pill">What is the SSS contribution rate in 2025?</button>
+        <button type="button" class="pill">Magkano ang maximum fund salary sa Pag-IBIG?</button>
+      </div>
+
+      <p class="disclaimer" id="disclaimer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.2v3.6M8 5.1v.1"/></svg>
+        <span>For information only, not legal advice. Check the official source.</span>
+      </p>
+    </div>
+  </main>
+
+  <!-- ===== Side panels ===== -->
+  <div class="scrim" id="scrim" hidden></div>
+
+  <aside class="panel" id="sources-panel" aria-labelledby="sources-title" hidden>
+    <div class="panel-head">
+      <div>
+        <p class="panel-kicker">Collection</p>
+        <h2 id="sources-title">Sources</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <p class="panel-lead">Every answer is drawn only from these documents. Open any of them at the official source.</p>
+    <ol class="doc-list" id="doc-list"><li class="doc-loading">Loading documents…</li></ol>
+  </aside>
+
+  <aside class="panel" id="about-panel" aria-labelledby="about-title" hidden>
+    <div class="panel-head">
+      <div>
+        <p class="panel-kicker">About</p>
+        <h2 id="about-title">How it works</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="about">
+      <p>Docs Copilot answers questions about Philippine labor benefits and contributions using a small, fixed collection of official documents, and shows exactly where each answer comes from.</p>
+      <ol class="steps">
+        <li><span>01</span><div><strong>Search</strong> Your question is matched against every section of the documents, by meaning and by keywords.</div></li>
+        <li><span>02</span><div><strong>Answer</strong> The best passages are given to a language model, which must answer only from them and cite each claim.</div></li>
+        <li><span>03</span><div><strong>Verify</strong> Each citation links to the official PDF at the right page, so you can check it yourself.</div></li>
+      </ol>
+      <p>If the documents don't contain the answer, it says so instead of guessing. Each question is answered on its own; it doesn't remember earlier questions.</p>
+      <p class="about-note"><strong>For information only, not legal advice.</strong> Laws and rates change. Always check the official source or the agency concerned.</p>
+      <p class="about-links"><a href="/docs">API documentation</a> · <a href="/classic">Classic interface</a></p>
+    </div>
+  </aside>
+
+  <script src="/static/archive.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
